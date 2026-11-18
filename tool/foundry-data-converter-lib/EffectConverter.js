@@ -306,7 +306,7 @@ export class EffectConverter {
 			}
 		}
 
-		if (typeRaw) return typeRaw.toUpperCase();
+		if (typeRaw) return typeRaw.includes(".") ? typeRaw : typeRaw.toUpperCase();
 
 		throw new Error(`Unimplemented!`);
 	}
