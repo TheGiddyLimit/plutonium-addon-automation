@@ -54,7 +54,9 @@ export class EffectConverter {
 		this._mutFlags(eff);
 		this._mutDuration(eff);
 
-		if (!eff.foundryId && !eff.changes?.length && !Object.keys(eff.flags || {}).length && !eff.system?.rider) return null;
+		const isAutomation = eff.foundryId || eff.changes?.length || Object.keys(eff.flags || {}).length || eff.system?.rider;
+		const isPossibleTextOnly = eff.transfer && eff.description;
+		if (!isAutomation && !isPossibleTextOnly) return null;
 
 		if (eff.system?.rider?.items?.length) {
 			eff.system.rider.items = eff.system.rider.items.map(uuid => foundryIdToItemInfo?.[uuid]
@@ -65,6 +67,8 @@ export class EffectConverter {
 		this._mutRequires(eff);
 
 		this._mutDescription({json, eff, getHtmlEntries, foundryIdToSpellInfo, foundryIdToMonsterInfo, foundryIdToItemInfo, foundryIdToEmbedEntries});
+
+		if (!isAutomation && !eff.description && !eff.descriptionEntries?.length) return null;
 
 		this._mutPostClean(eff);
 
