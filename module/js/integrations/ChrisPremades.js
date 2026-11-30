@@ -1,4 +1,5 @@
 import {IntegrationBase} from "./IntegrationBase.js";
+import {SharedConsts} from "../../shared/SharedConsts.js";
 import {StartupHookMixin} from "../mixins/MixinStartupHooks.js";
 import {Util} from "../Util.js";
 
@@ -31,7 +32,7 @@ class _ChrisPremadesMappings {
 }
 
 /**
- * Designed for use with `chris-premades` v2.1.3 (prerelease) and `cat` v0.1.3
+ * Designed for use with `chris-premades` v2.1.3 (prerelease) and `cat` v0.1.3–0.1.11
  * See: https://github.com/chrisk123999/chris-premades
  *
  * (AKA "Cauldron of Plentiful Resources")
@@ -76,6 +77,50 @@ export class IntegrationChrisPremades extends StartupHookMixin(IntegrationBase) 
 			],
 		});
 	}
+
+	/* -------------------------------------------- */
+
+	static _FAUX_ITEMS = {};
+
+	/**
+	 * cat v0.1.11 item updates bypass our faux Item's update override; bypass batch operations
+	 *   for our singleton in-memory updates
+	 */
+	static async _lw_cat_utils_documentUtils_modifyBatch (pFn, ...args) {
+		const [operations] = args;
+
+		// If multi-operation, it's not ours
+		if (operations?.length !== 1) return pFn(operations);
+
+		const [{action, documentName, pack, parent, updates, ...opts}] = operations;
+		if (
+			action !== "update"
+			|| documentName !== "Item"
+			|| pack != null
+			|| parent != null
+			|| updates?.length !== 1
+		) return pFn(operations);
+
+		const [update] = updates;
+
+		const fauxItem = IntegrationChrisPremades._FAUX_ITEMS[update._id];
+		if (!fauxItem) return pFn(operations);
+
+		return [[await fauxItem.update(update, opts)]];
+	}
+
+	_onHookReady () {
+		if (!globalThis.cat?.utils?.documentUtils?.modifyBatch) return;
+
+		libWrapper.register(
+			SharedConsts.MODULE_ID,
+			"cat.utils.documentUtils.modifyBatch",
+			IntegrationChrisPremades._lw_cat_utils_documentUtils_modifyBatch,
+			libWrapper.MIXED,
+		);
+	}
+
+	/* -------------------------------------------- */
 
 	_propsJsonBlocklist = new Set([
 		"monster",
@@ -133,10 +178,16 @@ export class IntegrationChrisPremades extends StartupHookMixin(IntegrationBase) 
 
 		const jsonEmpty = fauxObject.toObject(true);
 
-		// Note that CAT v0.1.3 returns `undefined`, so we no longer have an easy check for "was there any update"
+		// Note that CAT v0.1.3-v0.1.11 returns `undefined`, so we no longer have an easy check for "was there any update"
 		//   This is a (perhaps intended) regression from CPR v1.3.15.
 		// Rely on diff instead.
-		await cat.utils.automationUtils.updateItem(fauxObject, {skipEvent: true});
+		const {id} = fauxObject;
+		IntegrationChrisPremades._FAUX_ITEMS[id] = fauxObject;
+		try {
+			await cat.utils.automationUtils.updateItem(fauxObject, {skipEvent: true});
+		} finally {
+			delete IntegrationChrisPremades._FAUX_ITEMS[id];
+		}
 
 		const jsonFilled = fauxObject.toObject(true);
 		if (!jsonFilled) return null;
