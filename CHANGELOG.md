@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.2
+
+> 2026-11-30
+
+- Updated "Cauldron of Plentiful Resources" integration for compatibility with current prerelease
+
 ## 0.9.1
 
 > 2026-10-26
@@ -11,7 +17,7 @@
 > 2026-10-24
 
 - Added support for v14 and dnd5e 6.x.y (and dropped support for previous versions)
-- Updated \"Cauldron of Plentiful Resources\" integration for compatibility with current prerelease
+- Updated "Cauldron of Plentiful Resources" integration for compatibility with current prerelease
 - Fixed integrations failing to override SRD values in some cases
 - Fixed styling of "Configure Dependencies" menu
 
