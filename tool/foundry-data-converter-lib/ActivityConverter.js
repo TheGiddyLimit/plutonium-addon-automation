@@ -198,6 +198,8 @@ export class ActivityConverter {
 
 		this._mutEffects({json, cvState, activity, effectIdLookup, foundryIdToItemInfo});
 
+		this._mutBehaviors({json, cvState, activity, effectIdLookup});
+
 		this._mutConsumption({activity, foundryIdToConsumptionTarget});
 
 		this._mutSpell({activity, foundryIdToSpellInfo});
@@ -386,6 +388,25 @@ export class ActivityConverter {
 				if (effRef[prop] == null) return;
 				effRefOut[prop] = effRef[prop];
 				delete effRef[prop];
+			});
+	}
+
+	/* -------------------------------------------- */
+
+	static _mutBehaviors ({json, cvState, activity, effectIdLookup}) {
+		(activity.behaviors || [])
+			.filter(behavior => behavior.type === "applyActiveEffect" && behavior.config?.effects?.length)
+			.forEach(behavior => {
+				behavior.config.effects = behavior.config.effects
+					.map(uuid => {
+						const mActiveEffect = /^\.ActiveEffect\.(?<id>[^.]+)$/.exec(uuid);
+						if (!mActiveEffect) throw new Error(`Unhandled region effect UUID "${uuid}" in document "${json.name}"!`);
+
+						const {id} = mActiveEffect.groups;
+
+						if (!json.effects?.some(effect => effect._id === id)) throw new Error(`Could not find region effect "${id}" in document "${json.name}"!`);
+						return {foundryId: effectIdLookup[id] ||= cvState.getNextEffectId()};
+					});
 			});
 	}
 

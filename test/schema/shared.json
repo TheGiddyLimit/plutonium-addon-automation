@@ -53,9 +53,73 @@
 			"type": "object"
 		},
 
+		"_foundryActivityBehavior_antimagic": {
+			"type": "object",
+			"properties": {
+				"type": {"const": "antimagic"},
+				"config": {"type": "object"}
+			},
+			"required": ["type"]
+		},
+
+		"_foundryActivityBehavior_applyActiveEffect": {
+			"type": "object",
+			"properties": {
+				"type": {"const": "applyActiveEffect"},
+
+				"config": {
+					"type": "object",
+					"properties": {
+						"effects": {
+							"type": "array",
+							"items": {
+								"type": "object",
+								"properties": {"foundryId": {"$ref": "#/$defs/foundryIdShort"}},
+								"required": ["foundryId"],
+								"additionalProperties": false
+							},
+							"minItems": 1
+						}
+					},
+					"required": ["effects"]
+				}
+			},
+			"required": ["type", "config"]
+		},
+
+		"_foundryActivityBehavior_difficultTerrain": {
+			"type": "object",
+			"properties": {
+				"type": {"const": "difficultTerrain"},
+				"config": {
+					"type": "object",
+					"properties": {
+						"types": {
+							"type": "array",
+							"items": {"type": "string", "minLength": 1},
+							"uniqueItems": true
+						}
+					}
+				}
+			},
+			"required": ["type"]
+		},
+
+		"_foundryActivityBehavior": {
+			"anyOf": [
+				{"$ref": "#/$defs/_foundryActivityBehavior_antimagic"},
+				{"$ref": "#/$defs/_foundryActivityBehavior_applyActiveEffect"},
+				{"$ref": "#/$defs/_foundryActivityBehavior_difficultTerrain"}
+			]
+		},
+
 		"foundryActivityObject": {
 			"type": "object",
 			"properties": {
+				"behaviors": {
+					"type": "array",
+					"items": {"$ref": "#/$defs/_foundryActivityBehavior"}
+				},
 				"useConditionText": {
 					"description": "Additional property used by MidiQOL",
 					"type": "string"
